@@ -1,0 +1,30 @@
+{
+  "name": "the-last-signal",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "check": "tsc --noEmit",
+    "build": "npm run check && vite build",
+    "preview": "vite preview",
+    "build:wasm": "node scripts/compile.mjs wasm",
+    "test:native": "node scripts/compile.mjs native",
+    "test": "npm run test:native && npm run build:wasm && npm run build && node tests/browser.mjs && npm run test:world && npm run test:story && npm run test:instruments",
+    "art": "node scripts/art.mjs",
+    "test:world": "node tests/world.mjs",
+    "test:story": "node tests/story.mjs",
+    "test:instruments": "node tests/instruments.mjs"
+  },
+  "dependencies": {
+    "@fontsource/jersey-10": "^5.3.1",
+    "phaser": "3.90.0"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.55.0",
+    "typescript": "5.9.3",
+    "vite": "^6.4.6"
+  },
+  "optionalDependencies": {
+    "@ryoppippi/zig-win32-x64": "0.13.0"
+  }
+}
