@@ -54,6 +54,23 @@ try {
   await page.waitForTimeout(750)
   assert.deepEqual(await gain(), { music: 65, master: 78, ambience: 51, effects: 68, instruments: 46 })
   assert.ok((await sample()) > 0.00001)
+  // Simulate browser visibility events while exercising a real AudioContext.
+  await page.evaluate(async () => {
+    const { sound } = await import('/src/audio/sound.ts')
+    const ctx = sound.ctx,
+      song = sound.music
+    for (const hidden of [true, false, true, false]) {
+      Object.defineProperty(document, 'hidden', { configurable: true, value: hidden })
+      document.dispatchEvent(new Event('visibilitychange'))
+      for (let i = 0; i < 40 && ctx.state !== (hidden ? 'suspended' : 'running'); i++)
+        await new Promise((done) => setTimeout(done, 50))
+      if (ctx.state !== (hidden ? 'suspended' : 'running') || ctx !== sound.ctx || song !== sound.music)
+        throw Error('audio lifecycle')
+    }
+    delete document.hidden
+  })
+  assert.ok((await sample()) > 0.00001)
+  console.log('Simulated visibility suspension and recovery passed')
   await click('[name=mute]')
   assert.ok((await sample()) < 0.00001)
   await click('[name=tuning]')

@@ -53,7 +53,7 @@ try {
       if (!ok) failures.push(msg)
     }
     // Isolate map geometry from the story lock. Journey tests both sides of the real gate.
-    world.journey.restored = id => id === 'receiver'
+    world.journey.restored = (id) => id === 'receiver'
     let trips = 0
     for (const [id, m] of Object.entries(maps)) {
       world.enter(id, m.focus)
@@ -123,7 +123,14 @@ try {
       check(Math.abs(Math.hypot(x, y) - 86) < 1e-8, 'speed')
     }
     world.enter('station', maps.station.focus)
-    return { trips, failures, medianMs: durations.sort((a, b) => a - b)[11], maxMs: durations.at(-1) }
+    durations.sort((a, b) => a - b)
+    const mid = durations.length / 2
+    return {
+      trips,
+      failures,
+      medianMs: (durations[Math.floor(mid)] + durations[Math.ceil(mid) - 1]) / 2,
+      maxMs: durations.at(-1),
+    }
   })
   console.log(result)
   assert.deepEqual(result.failures, [])

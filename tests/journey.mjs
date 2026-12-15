@@ -96,10 +96,18 @@ async function go(label) {
 async function walk(...labels) {
   for (const l of labels) await go(l)
 }
+const paced = process.argv.includes('--paced')
+async function advance() {
+  if (paced) {
+    await p.waitForFunction(() => game.scene.getScene('world').dialogue?.conversation.ready)
+    await p.waitForTimeout(650)
+  }
+  await key('e')
+}
 async function talk(label) {
   if (label) await go(label)
   await wait('.talk')
-  for (let i = 0; i < 24 && (await p.locator('.talk').count()); i++) await key('e')
+  for (let i = 0; i < 24 && (await p.locator('.talk').count()); i++) await advance()
 }
 const run = async (fields = {}) => {
   for (const [k, v] of Object.entries(fields)) await p.fill('[name=' + k + ']', String(v))
@@ -140,7 +148,8 @@ try {
   assert.ok(
     await p.evaluate(async () => (await import('/src/audio/sound.ts')).sound.status.state === 'running'),
   )
-  await click('.instant')
+  if (!paced) await click('.instant')
+  else await p.waitForFunction(() => game.scene.getScene('world').dialogue.conversation.ready)
   assert.match(await p.innerText('.words'), /River/)
   await talk()
   await cursor(1)
@@ -254,9 +263,10 @@ try {
   await click('.ticket button')
   await film('V', ['record', 'portrait'])
   await wait('.talk')
-  await key('e')
-  await key('e')
-  await key('e')
+  await advance()
+  await advance()
+  await advance()
+  if (paced) await p.waitForFunction(() => game.scene.getScene('world').dialogue.conversation.ready)
   await shot('Archive')
   await talk()
   await cursor(22)
@@ -273,6 +283,7 @@ try {
   await cursor(23)
   await go('Railway')
   await go('Village')
+  console.log('Through post-ending travel seconds', (Date.now() - start) / 1000)
   await shot('After')
   await reload()
   await key('Escape')
@@ -298,6 +309,13 @@ try {
     await p.evaluate(() => game.scene.getScene('world').journal.sections.Notes.has('archive')),
     true,
   )
+  await p.reload()
+  await click('.title button:first-of-type')
+  await p.check('.replace input')
+  await click('.letter button:first-of-type')
+  await wait('.film')
+  await cursor(0)
+  assert.equal((await saved()).readings.length, 0)
   const corrupt = structuredClone(complete)
   corrupt.readings[0][1].result.Vm = 1
   for (const raw of [

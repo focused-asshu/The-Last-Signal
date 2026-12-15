@@ -2,7 +2,15 @@
 
 Every light has a story.
 
-Stage 7 of a top-down pixel-art adventure in Frostpeak Valley. Meet 14 residents, explore eight connected regions and nine interiors, and collect observations in your journal.
+Stage 8 release candidate for a top-down pixel-art adventure in Frostpeak Valley. Meet 14 residents, explore eight connected regions and nine interiors, and collect observations in your journal.
+
+## Classroom presentation
+
+Prepare once with Node and npm using the quick start below, then run `npm.cmd run build`. Double-click **Present.cmd** in this folder and open [the local production preview](http://127.0.0.1:4173/). Keep the window open, then press Ctrl+C when finished. The generated dist folder, installed dependencies and Node are sufficient offline. The static files need HTTP. For a subfolder, use a URL ending in a slash.
+
+Choose **Project Information** for the academic overview or **Free Laboratory** for immediate access. Each instrument has a **Demo preset** button. Reset on the tuner returns to 40 Hz. Adventure travel needs a desktop keyboard. There is no touch movement.
+
+[Five-minute demonstration and terminal fallback](docs/DEMO_GUIDE.md) · [Project explanation](docs/PROJECT_EXPLANATION.md) · [Viva practice](docs/VIVA_GUIDE.md) · [Human playtest](docs/PLAYTEST.md) · [Release report](docs/STAGE_8.md)
 
 ## Windows quick start
 
@@ -13,7 +21,7 @@ npm.cmd ci
 npm.cmd run dev
 ```
 
-Open the local URL printed by Vite. Choose Free Laboratory to use any of the five electrical instruments directly, or click New Journey or press Enter to explore. Sign Mira’s letter with a name or use Alex. Continue returns to a safe point in the saved region. Starting over requires explicit confirmation when a valid save exists. E, Space or Enter reveals and advances dialogue. Choose replies with arrows and Enter or click. Escape leaves a conversation. J opens the journal. Move with WASD or arrows. Hold Shift to run. Press E at doors and trail signs, M for the map and Escape to pause. Follow the path east from the station to Pinehaven. In development, pause and choose Electrical diagnostics to open the Stage 1 bench. PG-03 takes line RMS voltage and per-phase components. OS-05 in three-phase mode takes phase RMS voltage. See [instrument locations, controls and verification](docs/STAGE_4.md).
+Open the local URL printed by Vite. Choose Free Laboratory to use any of the five electrical instruments directly, or click New Journey or press Enter to explore. Sign Mira’s letter with a name or use Alex. Continue returns to a safe point in the saved region. Starting over requires explicit confirmation when a saved slot exists. E, Space or Enter reveals and advances dialogue. Choose replies with arrows and Enter or click. Escape leaves a conversation. J opens the journal. Move with WASD or arrows. Hold Shift to run. Press E at doors and trail signs, M for the map and Escape to pause. Follow the path east from the station to Pinehaven. In development, pause and choose Electrical diagnostics to open the Stage 1 bench. PG-03 takes line RMS voltage and per-phase components. OS-05 in three-phase mode takes phase RMS voltage. See [instrument locations, controls and verification](docs/STAGE_4.md).
 
 ## Stage 7 audio and cinematics
 
@@ -50,7 +58,7 @@ npm.cmd run preview
 - Native tests require GCC on PATH (tested with MSYS2 UCRT64 GCC 16.2). CC can name another compatible compiler.
 - Windows x64 installs Zig 0.13.0 as an optional package. Elsewhere install Zig 0.13.0 on PATH or set ZIG to the executable path. The initial compilation builds libc and may take a minute.
 - Run `npm.cmd test` for native tests, a fresh Wasm build, type checking, production build and browser checks. It starts and closes both Vite servers, regenerates screenshots and uses installed Microsoft Edge. Set BROWSER_CHANNEL to chrome for installed Chrome.
-- Rebuild Wasm after changing the header, engine or bridge. Keep public/wasm/circuits.wasm under version control. Ordinary dev and production builds use this binary directly. The static output is dist/ for root hosting on Vercel. No server runtime or compiler is needed there. Serve over HTTP, not file URLs.
+- Rebuild Wasm after changing the header, engine or bridge. Keep public/wasm/circuits.wasm under version control. Ordinary dev and production builds use this binary directly. The static output is dist/ with relative asset paths. No server runtime or compiler is needed there. Serve over HTTP, not file URLs.
 
 Run `npm.cmd run test:instruments` after building to check both the development server and the static preview. Images are generated in build/instruments.
 

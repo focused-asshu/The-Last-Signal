@@ -279,7 +279,7 @@ export function openInstrument(
    ${os ? '<label>Timebase<select aria-label="Timebase">' + [0.5, 1, 2, 4, 8, -0.1, -0.5, -1, -2, -5, -10, -20].map((c) => '<option value="' + c + '" ' + (String(c) === timebase ? 'selected' : '') + '>' + (c > 0 ? c + ' cycles / screen' : -c + ' ms / div') + '</option>').join('') + '</select></label>' : ''}
    ${rf ? '<label class="fine">Fine tuning · ±5% around f₀ <small>Optional sound illustrates proximity only.</small><input aria-label="Fine tuning" type="range" min="-5" max="5" step="0.01"></label>' : ''}
    <div class="knobs">${knobs.map((key) => dial(key, values[key])).join('')}</div>
-   <div class="buttons"><button class="run">Calculate</button><button type="button" class="reset">Reset</button></div>
+   <div class="buttons"><button class="run">Calculate</button><button type="button" class="reset">Reset</button>${source === 'free' ? '<button type="button" class="demo">Demo preset</button>' : ''}</div>
    </form><div class="output" aria-live="polite"></div>`
     const form = main.querySelector('form')!
     form.onsubmit = (e) => {
@@ -292,8 +292,9 @@ export function openInstrument(
         controls()
         main.querySelector<HTMLButtonElement>('[data-mode="' + mode + '"]')?.focus()
       }
-    form.querySelector<HTMLButtonElement>('.reset')!.onclick = () => {
+    function reset(demo = false) {
       values = { ...defaults, ...u.preset }
+      if (demo && rf) values.hz = 50.329212
       mode = u.modes[0]
       powered = true
       sound.instrument(id)
@@ -301,6 +302,9 @@ export function openInstrument(
       timebase = '2'
       controls()
     }
+    form.querySelector<HTMLButtonElement>('.reset')!.onclick = () => reset()
+    const demo = form.querySelector<HTMLButtonElement>('.demo')
+    if (demo) demo.onclick = () => reset(true)
     for (const input of form.querySelectorAll<HTMLInputElement>('input[name]'))
       input.oninput = () => adjust(input)
     if (rf) {

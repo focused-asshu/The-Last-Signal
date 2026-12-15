@@ -1,3 +1,4 @@
+import { project } from '../../ui/project'
 import { settings } from '../../audio/settings'
 import { sound } from '../../audio/sound'
 import { names } from '../world/maps'
@@ -59,6 +60,7 @@ export class Title extends Phaser.Scene {
       <button>New Journey</button>
       <button class="resume">Continue</button>
       <button class="free-lab">Free Laboratory</button>
+      <button class="project">Project Information</button>
       <button class="setup">Settings</button>
     </section>`
 
@@ -87,7 +89,7 @@ export class Title extends Phaser.Scene {
       <label>Sign your reply<input maxlength="20" value="Alex" aria-label="Engineer name"></label>
       <small>WASD or arrows to move · Shift to run · E to talk · J for your journal · M for the map</small>
       <p>Educational simulation only. Fictional repairs are never real equipment instructions.</p>
-      ${save ? '<label class="replace"><input type="checkbox" required> I want to replace the existing journey.</label>' : ''}
+      ${save || warning?.startsWith('Unreadable') ? '<label class="replace"><input type="checkbox" required> I want to replace the existing journey.</label>' : ''}
       <button>${save || warning?.startsWith('Unreadable') ? 'Replace save and begin' : 'Begin journey'}</button> <button type="button">Cancel</button></form>`
       const input = ui.querySelector('input')!
       input.select()
@@ -102,6 +104,10 @@ export class Title extends Phaser.Scene {
         event.preventDefault()
         start()
       }
+    }
+    ui.querySelector<HTMLButtonElement>('.project')!.onclick = () => {
+      this.input.keyboard?.off('keydown-ENTER', shortcut)
+      project(ui,()=>this.menu(engine))
     }
     ui.querySelector<HTMLButtonElement>('.setup')!.onclick = () => {
       this.input.keyboard?.off('keydown-ENTER', shortcut)

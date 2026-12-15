@@ -13,6 +13,6 @@ if (process.argv[2] === 'wasm') {
 } else {
   mkdirSync('build', { recursive: true })
   const exe = 'build/regression' + (process.platform === 'win32' ? '.exe' : '')
-  run(process.env.CC || 'gcc', ['-std=c11', '-O2', ...sources, 'test_circuits.c', '-lm', '-o', exe])
+  run(process.env.CC || 'gcc', ['-std=c11', '-Wall', '-Wextra', '-Wpedantic', '-Werror', '-O2', ...sources, 'test_circuits.c', '-lm', '-o', exe])
   run('./' + exe)
 }

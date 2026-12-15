@@ -29,6 +29,8 @@ const ui = document.querySelector<HTMLElement>('#ui')!
 const aimY = (y: number) => y - 14 - Phaser.Math.Clamp((309 - y) * 0.55, 0, 60)
 export class World extends Phaser.Scene {
   journey!: Journey
+  // Only the deterministic terrain and baked prop shadows are reusable.
+  private terrain = new Map<Place, HTMLCanvasElement>()
   saved = true
   place: Place = 'station'
   position: Point = [0, 0]
@@ -123,6 +125,7 @@ export class World extends Phaser.Scene {
       window.removeEventListener('keydown', press)
       this.release?.()
       ui.replaceChildren()
+      this.terrain.clear()
       this.textures.remove('ground')
       this.textures.remove('ambience')
       ui.className = ''
@@ -260,7 +263,16 @@ export class World extends Phaser.Scene {
       return [f.width, f.height]
     })
     if (!this.area.free(...at)) throw Error('Blocked arrival in ' + place)
-    this.textures.addCanvas('ground', ground(this, place, this.area.props))
+    const base = this.terrain.get(place) ?? ground(this, place, this.area.props)
+    this.terrain.delete(place)
+    this.terrain.set(place, base)
+    if (this.terrain.size > 5) this.terrain.delete(this.terrain.keys().next().value!)
+    // Phaser owns and may recycle its canvas on texture removal.
+    const surface = document.createElement('canvas')
+    surface.width = base.width
+    surface.height = base.height
+    surface.getContext('2d')!.drawImage(base, 0, 0)
+    this.textures.addCanvas('ground', surface)
     this.add.image(0, 0, 'ground').setOrigin(0)
     for (const [key, x, y] of this.area.props) {
       const object = this.add.image(x, y, 'art', key).setOrigin(0.5, 1).setDepth(y)

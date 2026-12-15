@@ -357,3 +357,89 @@
     transition: none !important;
   }
 }
+
+.title .project {
+  left: 3%;
+  top: 4%;
+  transform: none;
+  background: #182639da;
+  font-size: 2.2cqw;
+  padding: 0.36em 0.75em;
+}
+.projectInfo {
+  background: linear-gradient(145deg, #20364a, #10192e);
+  border: 4px double #d9a466;
+  width: min(94vw, 980px);
+  max-height: 93dvh;
+  overflow: auto;
+  padding: clamp(14px, 3vw, 34px);
+  text-align: left;
+  font: 16px/1.45 system-ui;
+  color: #efe9d4;
+  box-shadow: 0 0 0 100vmax #07102494;
+}
+.projectInfo header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font: bold 14px monospace;
+  letter-spacing: 0.09em;
+  color: #8edac9;
+}
+.projectInfo h2 {
+  text-wrap: balance;
+  font:
+    clamp(31px, 4vw, 48px) / 0.98 'Jersey 10',
+    monospace;
+  margin: 0.3em 0;
+  color: #ffdc99;
+}
+.projectInfo strong,
+.projectInfo h3 {
+  color: #92e0cd;
+}
+.projectInfo ol {
+  padding: 14px 10px;
+  background: #10192e;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  list-style: none;
+  font:
+    21px/1.2 'Jersey 10',
+    monospace;
+}
+.projectInfo li:not(:last-child)::after {
+  content: ' →';
+  color: #efad65;
+}
+.projectInfo section {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 20px;
+}
+.projectInfo h3 {
+  font:
+    25px 'Jersey 10',
+    monospace;
+  margin: 0 0 0.2em;
+}
+.projectInfo footer {
+  margin-top: 20px;
+  border-top: 1px solid #687884;
+  padding-top: 10px;
+  font-size: 14px;
+  color: #ffcc91;
+}
+
+@media (min-width: 930px) {
+  .projectInfo li {
+    display: flex;
+    align-items: center;
+    justify-content: space-evenly;
+    flex: 1;
+    text-align: center;
+    gap: 8px;
+  }
+}

@@ -2,7 +2,9 @@ import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
 import { mkdirSync, copyFileSync, readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
-const folder = 'build/' + (process.argv.includes('--before') ? 'before6' : 'after6')
+const folder = process.argv.includes('--rc')
+  ? 'build/visual8'
+  : 'build/' + (process.argv.includes('--before') ? 'before6' : 'after6')
 mkdirSync(folder, { recursive: true })
 const server = await (await createServer()).listen()
 const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || 'msedge' })
@@ -104,6 +106,15 @@ try {
           if (w.textures.getTextureKeys().length !== count) throw Error('texture count changed')
         }
       w.enter('hydro', maps.hydro.focus)
+      const revisits = []
+      for (let j = 0; j < 32; j++) {
+        const id = j % 2 ? 'hydro' : 'forest'
+        const start = performance.now()
+        w.enter(id, maps[id].focus)
+        if (w.terrain.size > 5 || w.textures.getTextureKeys().length !== count)
+          throw Error('unbounded terrain')
+        if (j >= 2) revisits.push(performance.now() - start)
+      }
       let prev = 0
       for (let i = 0; i < 91; i++) {
         const t = await new Promise(requestAnimationFrame)
@@ -119,7 +130,7 @@ try {
           max: a.at(-1),
         }
       }
-      return { setup: stats(samples), frame: stats(frames), textures: count }
+      return { revisits: stats(revisits), setup: stats(samples), frame: stats(frames), textures: count }
     })
     console.log(JSON.stringify(timings))
     await p.emulateMedia({ reducedMotion: 'reduce' })
