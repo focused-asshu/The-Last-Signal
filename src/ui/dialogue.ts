@@ -1,3 +1,4 @@
+import { sound } from '../audio/sound'
 import { cast, type Speaker } from '../game/people/cast'
 import type { Page } from '../game/people/lines'
 import { Conversation } from '../game/people/conversation'
@@ -29,7 +30,11 @@ export class Dialogue {
   }
   key(code: string) {
     const c = this.conversation
-    if (code === 'ESC') c.close()
+    if (code === 'ESC') {
+      sound.fx('cancel')
+      c.close()
+    }
+    if (['ENTER', 'E', 'SPACE'].includes(code)) sound.fx('page')
     if (['ENTER', 'E', 'SPACE'].includes(code)) c.advance()
     if (['UP', 'LEFT'].includes(code)) c.select(-1)
     if (['DOWN', 'RIGHT'].includes(code)) c.select(1)

@@ -1,3 +1,4 @@
+import { scenery } from './scenery'
 import { maps, type Place, type Rect, type Prop } from './maps'
 import { random, TILE } from './layout'
 
@@ -126,13 +127,23 @@ export function ground(scene: Phaser.Scene, id: Place, props: Prop[]) {
           x,
           y,
         )
+    for (let i = 0; i < 370; i++) {
+      const x = n(w),
+        y = n(h),
+        r = 10 + n(32)
+      const color = snowy ? '#8daac628' : i % 2 ? '#315a4530' : '#bfd26a39'
+      for (let j = -8; j <= 8; j++) {
+        const u = Math.round(r * Math.sqrt(1 - (j * j) / 64))
+        box(x - u + n(5), y + j, u * 2 + 1, 1, color)
+      }
+    }
     for (let i = 0; i < 130; i++) {
       const x = n(w),
         y = 97 + n(385)
       for (let j = 0; j < 18; j++) {
         const u = x + n(40),
           v = y + n(20)
-        if (i % 3 === 0 || snowy) {
+        if ((i % 5 === 0 && id !== 'forest' && id !== 'village') || snowy) {
           box(u, v, 4 + n(10), 4, '#a5c6d2')
           box(u, v - 1, 5 + n(12), 4, '#e7f0e7')
         } else {
@@ -171,7 +182,7 @@ export function ground(scene: Phaser.Scene, id: Place, props: Prop[]) {
         const i = (y * w + x) * 4 + 3
         if (!path[i] && !path[i - 12] && !path[i + 12] && !path[i + 3200] && !path[i - 3200]) continue
         if (!path[i + (n(7) - 3) * 4 + (n(5) - 2) * 3200]) continue
-        const color = n(16)
+        const color = n(34)
         const rgb = palette[color < 2 ? 0 : color === 3 ? 1 : 2]
         const span = 1 + n(3)
         for (let j = 0; j < span; j++) surface.data.set(rgb, i - 3 + j * 4)
@@ -181,6 +192,16 @@ export function ground(scene: Phaser.Scene, id: Place, props: Prop[]) {
       for (let x = a; x < a + d; x += 16) for (let y = b; y < b + e; y += 16) tile('stone', x, y)
     }
     frame('peaks', 0, 0)
+    if (id === 'summit' || id === 'lake') {
+      const haze = c.createLinearGradient(0, 0, 0, 115)
+      haze.addColorStop(0, id === 'summit' ? '#46326acf' : '#32589c88')
+      haze.addColorStop(0.36, id === 'summit' ? '#ff918261' : '#ffcd9159')
+      haze.addColorStop(0.8, '#ffcf9730')
+      haze.addColorStop(1, '#fff6ae00')
+      c.fillStyle = haze
+      c.fillRect(0, 0, w, 116)
+      for (let i = 0; i < 160; i++) box(n(800), n(36), 1, 1, '#ffffffaa')
+    }
     for (let x = 0; x < w; x += 4) {
       box(x, 116 + n(5), 4, 5, snowy ? '#d2e4e2' : '#658755')
       if (snowy) box(x, 110 + n(6), 4, 7, '#f3f5ea')
@@ -210,12 +231,33 @@ export function ground(scene: Phaser.Scene, id: Place, props: Prop[]) {
         frame('peaks', 0, 0)
         c.restore()
       }
+      const depth = c.createLinearGradient(0, 101, 0, 345)
+      depth.addColorStop(0, '#b0d8d34d')
+      depth.addColorStop(0.42, '#12415d72')
+      depth.addColorStop(1, '#49c4b344')
+      c.fillStyle = depth
+      c.fillRect(0, 96, 800, 384)
       c.lineWidth = 10
       c.strokeStyle = '#85dad0'
       c.stroke()
       c.lineWidth = 4
-      c.strokeStyle = '#dbeccf'
+      c.strokeStyle = '#dbeccf96'
       c.stroke()
+      for (let i = 0; i < map.water.length; i++) {
+        const [a, b] = map.water[i],
+          [u, v] = map.water[(i + 1) % map.water.length]
+        if (b < 102 && v < 102) continue
+        for (let j = 0; j < 42; j++) {
+          const f = n(100) / 100
+          box(
+            a + (u - a) * f + n(11) - 5,
+            b + (v - b) * f + n(9) - 4,
+            3 + n(9),
+            1 + n(3),
+            ['#b9ecd677', '#4d90847a', '#ffefd591'][n(3)],
+          )
+        }
+      }
       if (id === 'hydro') {
         for (let x = 479; x < 590; x += 2) {
           box(x, 103, 2, n(49) + 34, ['#5eb0bf', '#84c7ce', '#c5e9dd'][n(3)])
@@ -271,9 +313,18 @@ export function ground(scene: Phaser.Scene, id: Place, props: Prop[]) {
         c.stroke()
       }
   }
+  scenery(c, id, props)
   for (const [key, x, y] of props) {
     const f = scene.textures.getFrame('art', key)
     const radius = key.startsWith('pine') ? f.width * 0.42 : f.width * 0.51
+    if (f.height > 29) {
+      for (let k = 0; k < 4; k++) {
+        c.fillStyle = '#10143416'
+        c.beginPath()
+        c.ellipse(x + 7 + k * 2, y + 1, radius + 2 * k, 6 + k * 2, 0.04, 0, 7)
+        c.fill()
+      }
+    }
     c.fillStyle = '#17243550'
     c.beginPath()
     c.ellipse(x + 4, y - 2, radius, Math.min(8, radius * 0.4), 0, 0, 7)

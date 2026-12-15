@@ -1,3 +1,4 @@
+import { finishArt } from './art/detail.mjs'
 import { people } from './art/people.mjs'
 import { rooms } from './art/rooms.mjs'
 // Generate the pixel atlas offline using a browser canvas.
@@ -70,6 +71,17 @@ function studio() {
     left += w + 2
     row = Math.max(row, h)
   }
+  // Touch up in local pixel coordinates without changing frame bounds or collision masks.
+  function detail(name, paint) {
+    const { x, y, w, h } = frames[name].frame
+    ctx.save()
+    ctx.translate(x, y)
+    ctx.beginPath()
+    ctx.rect(0, 0, w, h)
+    ctx.clip()
+    paint(w, h)
+    ctx.restore()
+  }
   function finish() {
     const out = document.createElement('canvas')
     out.width = 1024
@@ -80,14 +92,14 @@ function studio() {
       png: out.toDataURL().split(',')[1],
     }
   }
-  return { sprite, finish, ctx, n, pick, box, dot, line, oval, board, ink, ice, snow, wood, gold }
+  return { detail, sprite, finish, ctx, n, pick, box, dot, line, oval, board, ink, ice, snow, wood, gold }
 }
 
 const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || 'msedge' })
 try {
   const page = await browser.newPage()
   await page.evaluate(`window.art=(${studio})()`)
-  for (const paint of [outdoors, buildings, props, engineer, people, rooms])
+  for (const paint of [outdoors, buildings, props, engineer, people, rooms, finishArt])
     await page.evaluate(`(${paint})(art)`)
   const { atlas, png } = await page.evaluate(() => art.finish())
   mkdirSync('public/art', { recursive: true })

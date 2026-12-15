@@ -203,3 +203,99 @@ output {
 .play form button {
   font: inherit;
 }
+
+.title button:first-of-type {
+  top: 63%;
+}
+.title .resume {
+  top: 76%;
+  font-size: 2.8cqw;
+}
+.title small {
+  position: absolute;
+  top: 49%;
+  left: 0;
+  width: 100%;
+  font-size: 2.3cqw;
+  background: #172339de;
+}
+.title button:disabled {
+  color: #a19aaa;
+  border-color: #918495;
+  cursor: default;
+}
+.letter {
+  background: #f7e3b7;
+  color: #392632;
+  border: 6px double #70423d;
+  box-shadow: 0 8px 0 #291c32;
+  font:
+    clamp(14px, 2vh, 19px) / 1.3 Georgia,
+    serif;
+}
+.letter h2 {
+  margin: 0.4em 0;
+}
+.letter input,
+.letter button {
+  background: #2d4951;
+  color: #fff1bf;
+  padding: 0.38em;
+}
+.letter button:hover {
+  background: #924531;
+}
+.tracker {
+  position: absolute;
+  left: 1.6%;
+  top: 10%;
+  background: #112332e8;
+  border-left: 0.36cqw solid #ffc968;
+  padding: 0.16cqw 0.84cqw;
+  font-size: 1.9cqw;
+  color: #fff2bf;
+}
+.ending {
+  width: 54cqw;
+  line-height: 1.1;
+}
+.ending small {
+  color: #96dacf;
+}
+.ending button {
+  margin-top: 2cqw;
+}
+.ticket {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  background: #202a25;
+  border-left: 4px solid #ffbc65;
+  padding: 8px 12px;
+  margin-bottom: 12px;
+  color: #ffdc98;
+}
+.ticket button {
+  margin-left: auto;
+  background: #165545;
+  color: #ebffd7;
+  font-weight: bold;
+}
+.ticket button:hover {
+  background: #26765c;
+}
+@media (max-width: 650px) {
+  .ticket {
+    flex-wrap: wrap;
+  }
+}
+
+.letter .replace {
+  display: flex;
+  align-items: center;
+  color: #8a3026;
+}
+.letter .replace input {
+  width: 1.2em;
+  height: 1.2em;
+}

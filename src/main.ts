@@ -17,3 +17,6 @@ try {
   document.querySelector('#ui')!.textContent = 'Game startup failed. ' + error
 }
 import './styles/story.css'
+
+import './styles/finish.css'
+import './cinema/stage.css'

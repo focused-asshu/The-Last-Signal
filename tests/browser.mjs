@@ -101,6 +101,8 @@ try {
           }
         })
         await page.keyboard.press('Enter')
+        await page.locator('.letter button').first().click()
+        await page.locator('.skip').click()
         await page.waitForSelector('.talk')
         await page.keyboard.press('Escape')
         await page.getByText('Pause · Esc').click()
@@ -134,6 +136,8 @@ try {
         assert.ok(Math.abs(peak - native[0]) < 1e-10)
 
         await start.click()
+        await page.locator('.letter button').first().click()
+        await page.locator('.skip').click()
         await page.waitForSelector('.talk')
         await page.keyboard.press('Escape')
         await page.getByText('Pause · Esc').click()

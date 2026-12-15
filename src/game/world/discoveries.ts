@@ -124,6 +124,14 @@ export const discoveries = [
     'evelyn',
   ),
   entry(
+    'print',
+    'underground',
+    [338, 117],
+    'Evelyn’s photograph',
+    'Evelyn and Iris share one pair of headphones. On the back, a test card. RF-04 · 100 V RMS, 10 Ω, 100 mH, 100 µF. Start at 40 Hz. Find the peak.',
+    'evelyn',
+  ),
+  entry(
     'view',
     'summit',
     [704, 170],

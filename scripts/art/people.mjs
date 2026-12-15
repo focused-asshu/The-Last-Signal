@@ -32,6 +32,8 @@ export function people({ sprite, ctx, box, oval, line, dot, board, ink, gold, sn
     for (let smile = 0; smile < 2; smile++)
       sprite('face-' + id + smile, 56, 56, () => {
         // Bust, collar and silhouette
+        for (let y = 0; y < 56; y += 4) box(0, y, 56, 4, y < 20 ? '#1c3149' : y < 36 ? '#254558' : '#376260')
+        for (let x = 2; x < 56; x += 7) line(x, 55, x + 25, 30, '#477477')
         if (is('bun')) {
           oval(15, 12, 11, 11, ink)
           oval(15, 12, 10, 10, hair)
@@ -59,6 +61,8 @@ export function people({ sprite, ctx, box, oval, line, dot, board, ink, gold, sn
         oval(28, 27, 16, 17, ink)
         oval(28, 27, 15, 16, shadow)
         oval(30, 26, 13, 16, skin)
+        line(19, 34, 23, 39, shadow, 2)
+        for (const x of [21, 36]) box(x, 33, 6, 2, '#df714966')
         oval(15, 30, 4, 5, shadow)
         oval(15, 29, 3, 3, skin)
         for (let j = 0; j < 8; j++) {
@@ -110,7 +114,8 @@ export function people({ sprite, ctx, box, oval, line, dot, board, ink, gold, sn
             box(x - 3, 26, 7, 5, snow)
             box(x - 1, 26, 4, 6, ink)
             box(x - 3, 25, 7, 2, ink)
-            dot(x, 27, snow)
+            box(x - 1, 29, 3, 2, id === 'iris' || id === 'evelyn' ? '#2a857b' : shine)
+            box(x - 1, 27, 2, 2, snow)
           }
           box(x - 3, 33, 5, 1, shadow)
           if (glasses) {
@@ -156,6 +161,15 @@ export function people({ sprite, ctx, box, oval, line, dot, board, ink, gold, sn
           box(38, 47, 9, 1, gold)
         }
         if (is('cap')) box(42, 50, 5, 3, gold)
+        if (id === 'iris' || id === 'evelyn') {
+          line(33, 46, 43, 53, gold)
+          box(40, 49, 1, 7, snow)
+          box(37, 52, 7, 1, snow)
+          box(39, 51, 3, 3, gold)
+          if (id === 'iris' && !smile) box(38, 31, 2, 2, ice)
+        }
+        if (id === 'finn' || id === 'mira') for (const x of [20, 23, 36, 39]) dot(x, 34 + (x % 2), shadow)
+        if (id === 'elias') line(18, 30, 20, 33, '#594245', 2)
         if (id === 'sol') {
           for (const x of [19, 29]) oval(x + 6, 36, 5, 2, shine)
           box(7, 5, 36, 10, coat)
@@ -205,7 +219,15 @@ export function people({ sprite, ctx, box, oval, line, dot, board, ink, gold, sn
           if (is('pack') && side) board(1, 13, 7, 13, '#905135', gold)
           const wide = is('phones', 'braid', 'bun') ? 1 : 0
           board(5 - wide, 14, 14 + wide * 2, 12 + wide * 2, coat, trim)
-          if (!up) box(12, 16, 1, 9, ink)
+          box(6, 23, 12, 2, '#19142d66')
+          if (!up) {
+            box(12, 16, 1, 9, ink)
+            for (const y of [19, 22]) dot(13, y, gold)
+          }
+          if (up && is('cap', 'wool', 'braid')) {
+            box(7, 17, 4, 6, trim)
+            box(7, 21, 4, 1, snow)
+          }
           if (is('spikes', 'bun') && !up) board(8, 18, 9, 9, is('bun') ? trim : '#394a66', gold)
           if (is('hardhat')) box(5, 21, 14, 2, trim)
           for (const d of side ? [0] : [-1, 1]) {
@@ -221,6 +243,8 @@ export function people({ sprite, ctx, box, oval, line, dot, board, ink, gold, sn
             for (const x of side ? [17] : [9, 15]) {
               if (glasses) box(x - 1, 9, 5, 4, ink)
               box(x, 10, 2, 3, ink)
+              dot(x, 10, snow)
+              box(x - 1, 13, 2, 1, shadow)
               if (glasses) dot(x, 10, ice)
             }
             if (is('beard', 'spikes', 'hardhat')) box(side ? 13 : 8, 13, 7, 3, hair)
@@ -266,13 +290,19 @@ export function people({ sprite, ctx, box, oval, line, dot, board, ink, gold, sn
   }
   for (let i = 0; i < 3; i++)
     sprite('cat' + i, 22, 16, () => {
-      line(16, 12, 19 + i, 4 + i, ink, 2)
+      line(16, 12, 19, 9, ink, 3)
+      line(19, 9, 17 + i * 2, 3 + i, ink, 2)
+      box(17 + i * 2, 3 + i, 2, 2, snow)
       oval(11, 11, 7, 4, ink)
       oval(11, 10, 6, 4, '#d8793f')
       for (const x of [2, 9]) line(x, 1, x + 1, 6, ink, 3)
       oval(7, 7, 6, 5, ink)
       oval(7, 7, 5, 4, '#e69854')
       box(5, 9, 5, 3, snow)
+      box(6, 9, 2, 1, ink)
+      box(10, 11, 6, 1, '#c64037')
+      box(12, 12, 2, 2, gold)
+      for (const x of [5, 8, 14]) box(x, 4, 1, 2, '#ae5037')
       for (const x of [4, 9]) box(x, 6, 2, i === 2 ? 1 : 2, ink)
     })
 }

@@ -61,3 +61,11 @@ Run `npm.cmd test` for the complete sequence, or `npm.cmd run build` and `npm.cm
 All single-phase loads in the table use 100 V RMS and 50 Hz. Three-phase tests use 50 Hz. Each tested numerical target uses a 0.0005 absolute tolerance. The underlying native/browser parity suite keeps its stricter comparison tolerance. The response consistency test compares each nonideal sweep sample against a direct call to the WebAssembly engine at the same frequency.
 
 The build produced 1,966,541 bytes of static files. The JS chunk is 1,552.03 kB (369.80 kB gzip). Vite retains its large chunk warning. All 43 original native checks passed and the 18,243-byte WebAssembly module retained SHA-256 B6F018C884549F874DFA3E97BD91760848C86BCC3B3CE8E53E2F5BE0F6781610. The existing development and preview tests passed, including the missing-module handling, 15 numerical comparisons and two null checks.
+
+## Final browser results
+
+The complete npm test sequence exited 0. The world test passed 68 directed and reverse transitions. The story suite passed across 17 locations, including reachability checks with the new equipment and hatch. Empty dialogue and invalid choice tests passed.
+
+Headless Microsoft Edge ran all five instruments in Free Laboratory and opened them from their in-world prompts using E after positioning the player in each room. Verified movement lock, scientific notation entry, source context, repeated use, reset, power, pause/resume, timebase, fine tuning, Escape, rack return and return to title. The production preview opened and closed all five rack units. Detailed numerical and plot assertions ran on the development server. The suite checked missing, negative, zero, out-of-range and extreme values, phase signs, signed reactive triangle orientation, balanced waveform starting ordinates, native response samples and the undefined ideal LC case.
+
+Visual inspection covered all five panels, the rack, the underground room and a narrow capture. An initial 390 px horizontal overflow in OS-05 was corrected by fitting plots to the available width and shortening ticks. All five panels passed the 390 px width check on rerun. The ideal LC view now visibly separates the two branches. Other browsers, physical mobile hardware and assistive technology were not tested.

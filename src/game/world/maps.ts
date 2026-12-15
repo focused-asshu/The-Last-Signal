@@ -656,6 +656,7 @@ export const maps: Record<Place, MapData> = {
     ['radio', 168, 116],
     ['console', 245, 115],
     ['desk', 338, 117],
+    ['photo', 338, 117],
     ['coil', 101, 199],
     ['crate', 146, 212],
     ['desk', 337, 201],

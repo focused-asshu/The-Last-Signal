@@ -16,6 +16,8 @@ try {
   page.setDefaultTimeout(10000)
   await page.goto(server.resolvedUrls.local[0])
   await page.getByText('New Journey').click()
+  await page.locator('.letter button').first().click()
+  await page.locator('.skip').click()
   await page.waitForSelector('.talk')
   await page.keyboard.press('Escape')
   await page.getByText('Pause · Esc').waitFor()
@@ -50,6 +52,8 @@ try {
     const check = (ok, msg) => {
       if (!ok) failures.push(msg)
     }
+    // Isolate map geometry from the story lock. Journey tests both sides of the real gate.
+    world.journey.restored = id => id === 'receiver'
     let trips = 0
     for (const [id, m] of Object.entries(maps)) {
       world.enter(id, m.focus)

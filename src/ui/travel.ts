@@ -8,15 +8,17 @@ export const stops: Partial<Record<Place, [number, number, string, string]>> = {
   lake: [310, 105, 'bench', 'Mirror Lake'],
   research: [411, 125, 'ruin', 'Research'],
   summit: [407, 53, 'dome', 'Observatory'],
-  grid: [135, 214, 'pole', 'Distribution'],
-  hydro: [243, 209, 'hydro', 'Hydro'],
+  grid: [135, 198, 'pole', 'Distribution'],
+  hydro: [243, 198, 'hydro', 'Hydro'],
 }
 export function travel(
   scene: Phaser.Scene,
   place: Place,
   ui: HTMLElement,
   state: ReadonlyMap<string, boolean>,
+  destination?: Place,
 ) {
+  const goal = destination && (maps[destination].inside ? maps[destination].gates[0].to : destination)
   const current = maps[place].inside ? maps[place].gates[0].to : place
   ui.innerHTML =
     '<section class="chart"><canvas width="480" height="270"></canvas><button>Close · M</button></section>'
@@ -84,6 +86,13 @@ export function travel(
       c.arc(x, y - 14, 20, 0, 7)
       c.fill()
     }
+    if (key === goal) {
+      c.fillStyle = '#134f50'
+      c.fillRect(x - 24, y + 17, 48, 14)
+      c.fillStyle = '#fff5b2'
+      c.font = '14px "Jersey 10"'
+      c.fillText('★ Goal', x, y + 28)
+    }
     if (key === 'forest') {
       stamp('pine1', x - 13, y, 0.35)
       stamp('pine4', x + 11, y, 0.3)
@@ -95,6 +104,18 @@ export function travel(
     c.fillRect(x - width / 2, y, width, 15)
     c.fillStyle = key === current ? '#fff3cf' : '#492b25'
     c.fillText(label, x, y + 12)
+  }
+  c.setLineDash([])
+  c.fillStyle = '#633a32'
+  c.font = '17px "Jersey 10"'
+  c.fillText('N', 361, 40)
+  for (const d of [-1, 1]) {
+    c.fillStyle = d < 0 ? '#953e31' : '#c1834b'
+    c.beginPath()
+    c.moveTo(361, 43)
+    c.lineTo(361 + d * 7, 64)
+    c.lineTo(361, 59)
+    c.fill()
   }
   c.textAlign = 'left'
   c.fillStyle = '#432c29'

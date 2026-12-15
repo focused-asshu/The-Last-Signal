@@ -33,5 +33,5 @@ export function notebook(scene: Phaser.Scene, ui: HTMLElement, journal: Journal,
     button.onclick = () => show(key)
     nav.append(button)
   }
-  show(journal.sections.People.size ? 'People' : 'Places')
+  show('Objectives')
 }

@@ -22,6 +22,8 @@ try {
   const text = () => page.locator('.words').innerText()
   await page.goto(server.resolvedUrls.local[0])
   await page.getByText('New Journey').click()
+  await page.locator('.letter button').first().click()
+  await page.locator('.skip').click()
   await page.waitForSelector('.talk')
   await page.evaluate(async () => {
     window.w = game.scene.getScene('world')
@@ -123,7 +125,7 @@ try {
   console.log(report)
   assert.deepEqual(report.failures, [])
   assert.equal(report.locations, 17)
-  assert.equal(report.notes, 7)
+  assert.equal(report.notes, 8)
   const talk = async (place, id, point) => {
     await page.evaluate(
       ([place, id, point]) => {
@@ -186,6 +188,9 @@ try {
   await page.getByText('Pause · Esc').click()
   await page.getByText('Return to title').click()
   await page.getByText('New Journey').click()
+  await page.check('.replace input')
+  await page.locator('.letter button').first().click()
+  await page.locator('.skip').click()
   await page.waitForSelector('.talk')
   assert.equal(await page.evaluate(() => w.journal.sections.People.size), 0)
   await page.setViewportSize({ width: 390, height: 844 })

@@ -35,7 +35,7 @@ export class Journal {
   }
   read(d: Discovery) {
     if (d.speaker) this.meet(d.speaker)
-    const category = ['field', 'log', 'chart', 'letter', 'photo', 'book', 'ledger'].includes(d.id)
+    const category = ['print','field', 'log', 'chart', 'letter', 'photo', 'book', 'ledger'].includes(d.id)
       ? 'Notes'
       : 'Observations'
     this.sections[category].set(d.id, { title: d.title + '  /  ' + names[d.place], detail: d.text })

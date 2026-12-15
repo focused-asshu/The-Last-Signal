@@ -1,3 +1,12 @@
+import { Director, films } from '../../cinema/director'
+import { creditsPanel } from '../../cinema/credits'
+import { sound, configured, preferences, reduced, savePreferences } from '../../audio/sound'
+import { settings } from '../../audio/settings'
+import { powered } from '../../story/atmosphere'
+import { atmosphere } from '../../story/atmosphere'
+import { Journey, guide, persist, type Save } from '../../story/progress'
+import type { Speaker } from '../people/cast'
+import { illuminate } from '../../story/lights'
 import Phaser from 'phaser'
 import type { Engine } from '../../electrical/engine'
 import { diagnostics } from '../../ui/diagnostics'
@@ -19,9 +28,21 @@ const ui = document.querySelector<HTMLElement>('#ui')!
 // Open up the skyline on the upper terrace, then return to a centered follow.
 const aimY = (y: number) => y - 14 - Phaser.Math.Clamp((309 - y) * 0.55, 0, 60)
 export class World extends Phaser.Scene {
+  journey!: Journey
+  saved = true
   place: Place = 'station'
   position: Point = [0, 0]
-  mode: 'walk' | 'pause' | 'map' | 'lab' | 'dialogue' | 'journal' | 'instrument' = 'walk'
+  mode:
+    | 'film'
+    | 'settings'
+    | 'credits'
+    | 'walk'
+    | 'pause'
+    | 'map'
+    | 'lab'
+    | 'dialogue'
+    | 'journal'
+    | 'instrument' = 'walk'
   private release?: () => void
   locals: Local[] = []
   journal = new Journal()
@@ -34,6 +55,9 @@ export class World extends Phaser.Scene {
   private keys!: Record<string, Phaser.Input.Keyboard.Key>
   private facing = 'down'
   actions: Interaction[] = []
+  private film?: Director
+  private stepAt = 0
+  visualPower = false
   private elapsed = 0
   private stride = 0
   private prompt!: HTMLElement
@@ -42,14 +66,34 @@ export class World extends Phaser.Scene {
   constructor() {
     super('world')
   }
-  create(engine: Engine) {
+  create({ engine, save, name }: { engine: Engine; save?: Save; name: string }) {
+    this.elapsed = 0
+    this.stride = 0
+    this.stepAt = 0
+    this.journey = new Journey(name)
+    this.instant = configured ? preferences.instant : (save?.instant ?? reduced())
     this.engine = engine
     this.state.clear()
     this.journal = new Journal()
+    if (save) {
+      this.journey.cursor = save.cursor
+      this.journey.readings = new Map(save.readings)
+      for (const flag of save.flags) {
+        this.state.set(flag, true)
+        const [type, id] = flag.split('.')
+        if (type === 'met') this.journal.meet(id as Speaker)
+        if (type === 'visited') this.journal.visit(id as Place)
+        if (type === 'read') this.journal.read(discoveries.find((d) => d.id === id)!)
+      }
+    }
     this.keys = this.input.keyboard!.addKeys('UP,DOWN,RIGHT,LEFT,W,A,S,D,SHIFT', false) as typeof this.keys
     // Process a discrete DOM keydown once, independent of Phaser's held-key queue.
     const press = (event: KeyboardEvent) => {
-      if (this.mode === 'instrument') return
+      if (this.film) {
+        if (event.code === 'Escape' && !event.repeat) this.film.finish()
+        return
+      }
+      if (this.mode === 'instrument' || this.mode === 'settings' || this.mode === 'credits') return
       if (event.altKey || event.ctrlKey || event.metaKey) return
       const code = event.code
         .replace(/^Key|^Arrow/, '')
@@ -71,6 +115,7 @@ export class World extends Phaser.Scene {
     }
     window.addEventListener('keydown', press)
     this.events.once('shutdown', () => {
+      this.film = undefined
       this.effects = []
       this.locals = []
       this.actions = []
@@ -79,63 +124,135 @@ export class World extends Phaser.Scene {
       this.release?.()
       ui.replaceChildren()
       this.textures.remove('ground')
+      this.textures.remove('ambience')
       ui.className = ''
     })
-    this.enter('station', maps.station.focus)
-    this.talk(this.locals.find((l) => l.data.id === 'mira')!)
+    const place = save?.place ?? 'station'
+    this.enter(place, maps[place].focus)
+    if (place === 'station' && !this.journey.cursor) {
+      const welcome = () => this.talk(this.locals.find((l) => l.data.id === 'mira')!)
+      if (save) welcome()
+      else this.playFilm('opening', welcome)
+    }
+  }
+  private playFilm(id: string, done: () => void) {
+    const place = this.place,
+      at = this.position
+    this.mode = 'film'
+    this.film = new Director(this, ui, films[id], () => {
+      this.film = undefined
+      // Keep the verified equipment lit through the response, without saving
+      // the preview. Cancelling the conversation restores the earlier state.
+      const pending = !!this.journey.active?.step.confirm
+      this.enter(place, at, pending)
+      if (pending) sound.region(place, this.visualPower, films[id].theme)
+      done()
+    })
+    this.film.start()
+  }
+  private checkpoint() {
+    this.journey.record(this.journal)
+    this.saved = persist(this.journey, this.place, this.state, this.instant)
+  }
+  private advance(id: string) {
+    if (this.journey.contact(id, this.place)) {
+      this.journey.cursor++
+      if (this.journey.finished) {
+        this.checkpoint()
+        this.playFilm('ending', () => {
+          this.mode = 'credits'
+          creditsPanel(ui, () => this.resumeWalk())
+        })
+        return
+      }
+    }
+    this.checkpoint()
+    if (!this.journey.finished) this.resumeWalk()
   }
   private target() {
     return closest(this.actions, this.position, 34, this.facing)
   }
   private openJournal() {
+    sound.fx('journal')
     this.mode = 'journal'
     notebook(this, ui, this.journal, () => this.resumeWalk())
   }
-  private showPages(pages: Page[], title: string, complete: () => void) {
+  private showPages(pages: Page[], title: string, complete: () => void, cancel?: () => void) {
     if (!pages.length) return
     this.mode = 'dialogue'
     const top = this.position[1] - this.cameras.main.scrollY > 146
     this.dialogue = new Dialogue(
       this,
       ui,
-      pages,
+      pages.map((p) => ({ ...p, text: p.text.replaceAll('{name}', () => this.journey.name) })),
       title,
       this.instant,
-      (v) => (this.instant = v),
+      (v) => {
+        this.instant = v
+        preferences.instant = v
+        savePreferences()
+        this.checkpoint()
+      },
       (finished) => {
-        if (finished) complete()
         this.dialogue = undefined
         this.resumeWalk()
+        if (finished) complete()
+        else cancel?.()
       },
       top,
     )
   }
   private talk(local: Local) {
+    sound.fx('talk')
     const d = local.data
     local.face(this.position)
     this.facing = direction(local.pos[0] - this.position[0], local.pos[1] - this.position[1])
     this.player.setFrame(this.facing + '0')
-    const pages = pagesFor(d.dialogue, this.place, this.state).map((p) =>
-      p.speaker === d.id ? { ...p, speaker: d.portrait } : p,
-    )
+    const pages = (
+      this.journey.dialogue(d.id, this.place) ?? pagesFor(d.dialogue, this.place, this.state)
+    ).map((p) => (p.speaker === d.id ? { ...p, speaker: d.portrait } : p))
     this.showPages(pages, d.name, () => {
       this.state.set('met.' + d.id, true)
       this.journal.meet(d.id)
+      this.advance(d.id)
       this.events.emit('conversation-complete', d.id)
     })
   }
-  enter(place: Place, at: Point) {
+  enter(place: Place, at: Point, preview = false) {
+    const visual = preview ? new Journey(this.journey.name) : this.journey
+    if (preview) visual.cursor = this.journey.cursor + (this.journey.active?.step.confirm ? 1 : 0)
+    this.visualPower = powered(visual, place)
     this.children.removeAll(true)
     this.effects = []
     if (this.textures.exists('ground')) this.textures.remove('ground')
+    if (this.textures.exists('ambience')) this.textures.remove('ambience')
     this.place = place
     this.actions = travelActions(
       place,
-      (id, point) => this.enter(id, point),
+      (id, point) => {
+        if (id === 'summit' && this.place === 'research' && !this.journey.restored('receiver')) {
+          this.showPages(
+            [
+              {
+                text: 'Trail closed after the storm. Finn will radio Nora at the research lab when the crossing is clear.',
+              },
+            ],
+            'Trail bulletin',
+            () => {},
+          )
+        } else {
+          if (maps[place].inside || maps[id].inside) sound.fx('door')
+          this.enter(id, point)
+        }
+      },
       () => this.showMap(),
     )
-    this.state.set('visited.' + place, true)
-    this.journal.visit(place)
+    if (!preview) {
+      this.state.set('visited.' + place, true)
+      this.journal.visit(place)
+      this.checkpoint()
+      sound.region(place, this.visualPower, this.journey.finished && place === 'village' ? 'home' : undefined)
+    }
     this.position = [...at]
     this.facing = 'down'
     this.area = layout(place, (key) => {
@@ -147,6 +264,7 @@ export class World extends Phaser.Scene {
     this.add.image(0, 0, 'ground').setOrigin(0)
     for (const [key, x, y] of this.area.props) {
       const object = this.add.image(x, y, 'art', key).setOrigin(0.5, 1).setDepth(y)
+      illuminate(this, place, object, key, visual, this.effects)
       if (object.height >= 36)
         this.effects.push(() => {
           const [px, py] = this.position
@@ -170,6 +288,7 @@ export class World extends Phaser.Scene {
         }
       }
     }
+    atmosphere(this, place, this.area.props, visual, this.effects)
     this.weather()
     for (const id of ids) {
       const unit = units[id]
@@ -181,11 +300,34 @@ export class World extends Phaser.Scene {
         activate: () => {
           this.mode = 'instrument'
           this.input.keyboard!.enabled = false
-          this.release = openInstrument(ui, id, this.engine, 'world', () => {
+          const exit = () => {
             this.release = undefined
             this.input.keyboard!.resetKeys()
             this.input.keyboard!.enabled = true
             this.resumeWalk()
+          }
+          this.release = openInstrument(ui, id, this.engine, 'world', exit, {
+            journey: this.journey,
+            checkpoint: () => this.checkpoint(),
+            finish: () => {
+              exit()
+              const { mission } = this.journey.active!
+              sound.fx('confirm')
+              this.playFilm(mission.id, () => {
+                this.showPages(
+                  mission.response!,
+                  mission.title,
+                  () => {
+                    this.journey.cursor++
+                    sound.fx('success')
+                    if (mission.id === 'archive') this.enter('village', maps.village.focus)
+                    else this.enter(this.place, this.position)
+                  },
+                  () => this.enter(this.place, this.position),
+                )
+                if (mission.id === 'archive') ui.classList.add('transmission')
+              })
+            },
           })
         },
       })
@@ -200,7 +342,9 @@ export class World extends Phaser.Scene {
         activate: () => {
           this.showPages([{ text: item.text, speaker: item.speaker }], item.title, () => {
             this.state.set('read.' + item.id, true)
+            sound.fx('find')
             this.journal.read(item)
+            this.advance(item.id)
             this.events.emit('discovery', item.id)
           })
         },
@@ -214,6 +358,8 @@ export class World extends Phaser.Scene {
         .setDepth(pos[1])
       this.effects.push((t) => cat.setFrame('cat' + [0, 1, 0, 2, 0, 1][Math.floor(t / 325) % 6]))
     }
+    const shadow = this.add.ellipse(...at, 18, 6, 0x15152d, 0.4).setDepth(5)
+    this.effects.push(() => shadow.setPosition(...this.position))
     this.player = this.add
       .image(...at, 'art', 'down0')
       .setOrigin(0.5, 1)
@@ -222,8 +368,9 @@ export class World extends Phaser.Scene {
     camera.setBounds(0, 0, this.area.width, this.area.height)
     camera.roundPixels = true
     camera.centerOn(at[0], aimY(at[1]))
+    for (const effect of this.effects) effect(0)
     this.notice = this.elapsed + 4800
-    this.resumeWalk()
+    if (!preview) this.resumeWalk()
   }
   private weather() {
     const map = maps[this.place],
@@ -256,6 +403,12 @@ export class World extends Phaser.Scene {
     this.mode = 'walk'
     ui.className = 'play'
     ui.innerHTML = `<div class="hud"><span>${names[this.place]}</span><button>Map · M</button><button>Pause · Esc</button><button>Journal · J</button></div><div class="hint"></div>`
+    const tracker = document.createElement('div')
+    tracker.className = 'tracker'
+    tracker.textContent = (guide(this.journey, this.place) ?? '') + (this.saved ? '' : ' · Unsaved')
+    ui.append(tracker)
+    tracker.title = 'Open your journal for equipment settings and field notes'
+    tracker.onclick = () => this.openJournal()
     this.prompt = ui.querySelector('.hint')!
     const buttons = ui.querySelectorAll('button')
     buttons[0].onclick = () => this.showMap()
@@ -263,18 +416,31 @@ export class World extends Phaser.Scene {
     buttons[2].onclick = () => this.openJournal()
   }
   private showMap() {
+    sound.fx('map')
     this.mode = 'map'
-    travel(this, this.place, ui, this.state)
+    travel(this, this.place, ui, this.state, this.journey.active?.step.place)
     ui.querySelector('button')!.onclick = () => this.resumeWalk()
   }
   private pauseWalk() {
     this.mode = 'pause'
     ui.innerHTML =
-      '<section class="pause"><h2>Paused</h2><p>WASD / Arrows · Move<br>Shift · Run &nbsp; E · Interact</p><button>Resume</button><button>World map</button><button>Return to title</button></section>'
+      '<section class="pause"><small>F R O S T P E A K</small><h2>Paused</h2><p>WASD / Arrows · Move<br>Shift · Run &nbsp; E · Interact</p><button>Resume</button><button>World map</button><button>Return to title</button><button>Settings</button></section>'
     const buttons = ui.querySelectorAll('button')
     buttons[0].onclick = () => this.resumeWalk()
     buttons[1].onclick = () => this.showMap()
     buttons[2].onclick = () => this.scene.start('title', this.engine)
+    buttons[3].onclick = () => {
+      this.mode = 'settings'
+      settings(
+        ui,
+        () => {
+          this.instant = preferences.instant
+          this.checkpoint()
+          this.pauseWalk()
+        },
+        this.instant,
+      )
+    }
     if (import.meta.env.DEV) {
       const lab = document.createElement('button')
       lab.textContent = 'Electrical diagnostics'
@@ -286,6 +452,14 @@ export class World extends Phaser.Scene {
     }
   }
   update(_time: number, dt: number) {
+    if (this.film) {
+      this.elapsed += Math.min(60, dt)
+      for (const effect of this.effects) effect(reduced() ? 0 : this.elapsed)
+      for (const l of this.locals)
+        l.tick(this.elapsed, Math.min(dt, 60), this.area.free, this.position, this.locals)
+      this.film.tick(dt)
+      return
+    }
     const k = this.keys
     this.dialogue?.update(dt)
     if (this.mode !== 'walk') return
@@ -307,10 +481,22 @@ export class World extends Phaser.Scene {
     const [x, y] = this.position
     const moving = x !== a || y !== b
     if (dx || dy) this.facing = dy ? (dy > 0 ? 'down' : 'up') : dx > 0 ? 'right' : 'left'
+    if (moving && this.elapsed >= this.stepAt) {
+      sound.fx(
+        maps[this.place].inside || maps[this.place].decks?.some((r) => contains(r, x, y))
+          ? 'wood'
+          : this.place === 'summit'
+            ? 'snow'
+            : 'grass',
+      )
+      this.stepAt = this.elapsed + (running ? 195 : 310)
+    }
     this.stride = moving ? this.stride + delta : 0
     const frame = moving
       ? (running ? 6 : 2) + (Math.floor(this.stride / (running ? 82 : 128)) % 4)
-      : Math.floor(this.elapsed / 800) % 2
+      : reduced()
+        ? 0
+        : Math.floor(this.elapsed / 800) % 2
     this.player
       .setPosition(Math.round(x), Math.round(y))
       .setDepth(y + 0.1)
@@ -319,7 +505,7 @@ export class World extends Phaser.Scene {
       f = 1 - Math.exp(-delta / 65)
     cam.scrollX += (x - 240 - cam.scrollX) * f
     cam.scrollY += (aimY(y) - 135 - cam.scrollY) * f
-    for (const effect of this.effects) effect(this.elapsed)
+    for (const effect of this.effects) effect(reduced() ? 0 : this.elapsed)
     const action = this.target()
     const hint = action
       ? 'E  ·  ' + action.label

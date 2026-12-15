@@ -22,7 +22,7 @@ export const scripts: Record<Resident, Script> = {
     first: [
       say(
         'mira',
-        'There you are! Welcome to Pinehaven. I’m Mira. I kept the kettle on for you. Well, I tried.',
+        'There you are, {name}! Welcome to Pinehaven. I’m Mira. I kept the kettle on for you. Well, I tried.',
         true,
       ),
       say('player', 'The telegram said the storm took out the power. Still dark up here?'),

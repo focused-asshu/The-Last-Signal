@@ -195,6 +195,8 @@ try {
       await key('Escape')
       await page.setViewportSize({ width: 1366, height: 850 })
       await click('.title button:first-of-type')
+      await page.locator('.letter button').first().click()
+      await page.locator('.skip').click()
       await page.waitForSelector('.talk')
       await key('Escape')
       const checks = await page.evaluate(async () => {

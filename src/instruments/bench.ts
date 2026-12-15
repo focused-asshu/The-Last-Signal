@@ -1,4 +1,7 @@
+import { sound, reduced } from '../audio/sound'
+import type { Journey } from '../story/progress'
 import './panel.css'
+import { accepts } from '../story/progress'
 import type { Engine } from '../electrical/engine'
 import {
   calculate,
@@ -71,19 +74,101 @@ function dial(key: Field, value: number) {
   return `<label class="dial"><span>${phase ? 'Phase' : key === 'hz' ? 'Frequency' : 'Amplitude'}</span>
  <i><input type="range" data-adjust="${key}" aria-label="Adjust ${labels[key]}" min="${min}" max="${max}" step="${phase ? 1 : 0.01}" value="${value}"></i></label>`
 }
-export function openInstrument(ui: HTMLElement, id: Id, engine: Engine, source: Source, exit: () => void) {
+export function openInstrument(
+  ui: HTMLElement,
+  id: Id,
+  engine: Engine,
+  source: Source,
+  exit: () => void,
+  mission?: { journey: Journey; checkpoint: () => void; finish: () => void },
+) {
   const u = units[id],
     main = shell(ui, u.title, id, source === 'free' ? 'Rack' : 'Close')
+  sound.instrument(id)
   let powered = true,
     paused = false,
     timebase = '2',
     mode: string = u.modes[0]
   let values: Values = { ...defaults, ...u.preset }
+
+  const story = mission?.journey.active?.step.instrument === id && source === 'world' ? mission : undefined
+  const ticket = document.createElement('div')
+  ticket.className = 'ticket'
+  ticket.setAttribute('aria-live', 'polite')
+  const apply = document.createElement('button')
+  const info = document.createElement('span')
+  if (story) {
+    values.volts = 120
+    if (id === 'AC-01') values.hz = 60
+    if (id === 'CA-02') {
+      mode = 'R'
+      values.ohms = 10
+      values.mH = 50
+    }
+    if (id === 'OS-05') {
+      values.amps = 1
+      values.degrees = 0
+    }
+    main.before(ticket)
+    ticket.append(info, apply)
+    apply.onclick = () => measure('confirm')
+  }
+  function show(message = '', ready = false) {
+    if (!story) return
+    const a = story.journey.active!
+    info.textContent =
+      a.step.task + '  /  ' + a.mission.specs + '  •  ' + (message || 'Set values and press Calculate.')
+    ticket.classList.toggle('verified', ready)
+    apply.hidden = !ready
+    apply.textContent = a.step.task
+  }
+  let intent: 'preview' | 'submit' | 'confirm' = 'preview'
+  function consume(event: Event) {
+    if (!story || intent === 'preview') return
+    const m = (event as CustomEvent<Measurement>).detail
+    const j = story.journey
+    const confirm = intent === 'confirm'
+    const key = j.active?.step.confirm
+    if (!confirm && key) {
+      const ready = accepts(key, m)
+      show(ready ? 'Verified. Ready to confirm.' : 'Check settings and mode, then Calculate again.', ready)
+      return
+    }
+    if (!j.submit(m, confirm)) {
+      show('Check the mode and values. ' + j.active?.mission.hint)
+      return
+    }
+    if (confirm) {
+      dispose()
+      story.finish()
+      return
+    }
+    story.checkpoint()
+    const next = j.active!.step
+    if (id === 'PG-03' && next.confirm)
+      show(
+        'Delta draws 3× the line current and power here. Neither is always better. Select Star and Calculate.',
+      )
+    else if (next.sample === 'tuned')
+      show('40 Hz logged. Move Operating to f₀ or center Fine tuning, then Calculate.')
+    else if (next.sample === 'three')
+      show('Current lags by 30°. Switch to Three for 120° between voltages. Calculate again.')
+    else
+      show(
+        next.confirm
+          ? 'Reading logged. Ready to confirm.'
+          : 'Reading logged. Calculate the next configuration.',
+        !!next.confirm,
+      )
+  }
+  if (story) signals.addEventListener('measurement', consume)
   let timer = 0
   const os = id === 'OS-05',
     rf = id === 'RF-04'
   main.className = 'unit ' + id.slice(0, 2)
   const dispose = () => {
+    sound.instrument()
+    signals.removeEventListener('measurement', consume)
     window.clearTimeout(timer)
     window.removeEventListener('keydown', escape)
   }
@@ -101,7 +186,8 @@ export function openInstrument(ui: HTMLElement, id: Id, engine: Engine, source: 
     main.querySelector('.blank')!.textContent = message
     main.querySelector('.pilot')!.className = 'pilot ' + (error ? 'fault' : '')
   }
-  function measure() {
+  function measure(action: typeof intent = 'preview') {
+    show()
     window.clearTimeout(timer)
     main.querySelector('.output')!.classList.remove('pending')
     if (!powered) {
@@ -124,9 +210,21 @@ export function openInstrument(ui: HTMLElement, id: Id, engine: Engine, source: 
       const expanded = out.querySelector('details')?.open
       out.innerHTML = display(engine, input, result, cycles)
       if (expanded) out.querySelector('details')!.open = true
-      main.querySelector('.pilot')!.className = 'pilot live'
+      const pilot = main.querySelector<HTMLElement>('.pilot')!
+      pilot.className = 'pilot live'
+      if (action === 'submit' && !reduced())
+        pilot.animate([{ boxShadow: '0 0 15px 6px #abffa8' }, { boxShadow: '0 0 6px #83f6b7' }], {
+          duration: 450,
+        })
+      if (action === 'submit') sound.fx('measure')
+      if (result.id === 'RF-04') sound.tune(input.hz, result.f0)
       const detail: Measurement = { instrument: id, input, result, source, success: true }
-      signals.dispatchEvent(new CustomEvent<Measurement>('measurement', { detail }))
+      intent = action
+      try {
+        signals.dispatchEvent(new CustomEvent<Measurement>('measurement', { detail }))
+      } finally {
+        intent = 'preview'
+      }
     } catch (e) {
       const fine = main.querySelector<HTMLInputElement>('.fine input')
       if (fine) fine.disabled = true
@@ -134,6 +232,7 @@ export function openInstrument(ui: HTMLElement, id: Id, engine: Engine, source: 
     }
   }
   function adjust(input: HTMLInputElement) {
+    show()
     const key = input.name as Field
     values[key] = input.valueAsNumber
     const knob = main.querySelector<HTMLInputElement>('[data-adjust="' + key + '"]')
@@ -178,14 +277,14 @@ export function openInstrument(ui: HTMLElement, id: Id, engine: Engine, source: 
    ${os ? '<div class="toggles"><button type="button" class="power" aria-pressed="' + powered + '">Power ' + (powered ? 'on' : 'off') + '</button><button type="button" class="pauseTrace">' + (paused ? 'Resume' : 'Pause') + '</button></div>' : ''}
    ${modes}<div class="fields">${fieldsHTML}</div>
    ${os ? '<label>Timebase<select aria-label="Timebase">' + [0.5, 1, 2, 4, 8, -0.1, -0.5, -1, -2, -5, -10, -20].map((c) => '<option value="' + c + '" ' + (String(c) === timebase ? 'selected' : '') + '>' + (c > 0 ? c + ' cycles / screen' : -c + ' ms / div') + '</option>').join('') + '</select></label>' : ''}
-   ${rf ? '<label class="fine">Fine tuning · ±5% around f₀<input aria-label="Fine tuning" type="range" min="-5" max="5" step="0.01"></label>' : ''}
+   ${rf ? '<label class="fine">Fine tuning · ±5% around f₀ <small>Optional sound illustrates proximity only.</small><input aria-label="Fine tuning" type="range" min="-5" max="5" step="0.01"></label>' : ''}
    <div class="knobs">${knobs.map((key) => dial(key, values[key])).join('')}</div>
    <div class="buttons"><button class="run">Calculate</button><button type="button" class="reset">Reset</button></div>
    </form><div class="output" aria-live="polite"></div>`
     const form = main.querySelector('form')!
     form.onsubmit = (e) => {
       e.preventDefault()
-      measure()
+      measure('submit')
     }
     for (const button of form.querySelectorAll<HTMLButtonElement>('[data-mode]'))
       button.onclick = () => {
@@ -197,6 +296,7 @@ export function openInstrument(ui: HTMLElement, id: Id, engine: Engine, source: 
       values = { ...defaults, ...u.preset }
       mode = u.modes[0]
       powered = true
+      sound.instrument(id)
       paused = false
       timebase = '2'
       controls()
@@ -208,6 +308,7 @@ export function openInstrument(ui: HTMLElement, id: Id, engine: Engine, source: 
       fine.oninput = () => {
         const hz = form.querySelector<HTMLInputElement>('[name=hz]')!
         hz.value = String(Number(fine.dataset.center) * (1 + fine.valueAsNumber / 100))
+        sound.fx('knob')
         adjust(hz)
       }
     }
@@ -216,6 +317,7 @@ export function openInstrument(ui: HTMLElement, id: Id, engine: Engine, source: 
       knob.oninput = () => {
         const input = form.querySelector<HTMLInputElement>('[name="' + knob.dataset.adjust + '"]')!
         input.value = knob.value
+        sound.fx('knob')
         adjust(input)
       }
     }
@@ -226,6 +328,7 @@ export function openInstrument(ui: HTMLElement, id: Id, engine: Engine, source: 
       }
       form.querySelector<HTMLButtonElement>('.power')!.onclick = () => {
         powered = !powered
+        sound.instrument(powered ? id : undefined)
         controls()
       }
       const hold = form.querySelector<HTMLButtonElement>('.pauseTrace')!
@@ -240,6 +343,7 @@ export function openInstrument(ui: HTMLElement, id: Id, engine: Engine, source: 
   }
   main.onclick = (e) => {
     const b = (e.target as HTMLElement).closest('button')
+    if (b) sound.fx(b.matches('[data-mode],.power,.pauseTrace') ? 'switch' : 'button')
     if (b) clickSound(id, b.textContent ?? '')
   }
   controls()

@@ -80,7 +80,7 @@ export function outdoors({ sprite, n, pick, box, dot, line, oval, ink, ice, snow
     const h = [84, 70, 96, 56, 78, 90, 64, 48, 102][i],
       w = 2 * Math.floor(h * 0.29)
     sprite('pine' + i, w, h, () => {
-      const x = w / 2
+      let x = w / 2
       box(x - 4, h - 31, 8, 31, ink)
       box(x - 3, h - 26, 4, 25, '#794436')
       box(x - 3, h - 13, 2, 9, '#b47547')
@@ -90,8 +90,9 @@ export function outdoors({ sprite, n, pick, box, dot, line, oval, ink, ice, snow
         ['#193542', '#234842', '#326349', '#5b8752', '#b0b85c'],
       ][i % 3]
       for (let tier = 5; tier >= 0; tier--) {
-        const y = Math.floor(h * (tier * 0.115)),
-          r = Math.floor(w * (0.13 + tier * 0.068))
+        x = Math.floor(w / 2 + Math.sin(i * 4 + tier * 0.65) * (5 - tier) * 0.8)
+        const y = Math.floor(h * (tier * (i % 3 === 0 ? 0.105 : 0.115))),
+          r = Math.floor(w * (0.115 + tier * (i % 3 === 1 ? 0.052 : 0.069) + 0.029 * Math.sin(i + tier * 3)))
         for (let j = 0; j < r * 3; j++) {
           const dx = pick([-1, 1]) * n(r)
           const end = y + Math.floor(h * 0.22) + Math.floor(Math.abs(dx) * 0.16) + n(6)

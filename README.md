@@ -2,7 +2,7 @@
 
 Every light has a story.
 
-Stage 4 of a top-down pixel-art adventure in Frostpeak Valley. Meet 14 residents, explore eight connected regions and nine interiors, and collect observations in your journal.
+Stage 7 of a top-down pixel-art adventure in Frostpeak Valley. Meet 14 residents, explore eight connected regions and nine interiors, and collect observations in your journal.
 
 ## Windows quick start
 
@@ -13,7 +13,29 @@ npm.cmd ci
 npm.cmd run dev
 ```
 
-Open the local URL printed by Vite. Choose Free Laboratory to use any of the five electrical instruments directly, or click New Journey or press Enter to explore. Mira greets you on the platform. E, Space or Enter reveals and advances dialogue. Choose replies with arrows and Enter or click. Escape leaves a conversation. J opens the journal. Move with WASD or arrows. Hold Shift to run. Press E at doors and trail signs, M for the map and Escape to pause. Follow the path east from the station to Pinehaven. In development, pause and choose Electrical diagnostics to open the Stage 1 bench. PG-03 takes line RMS voltage and per-phase components. OS-05 in three-phase mode takes phase RMS voltage. See [instrument locations, controls and verification](docs/STAGE_4.md).
+Open the local URL printed by Vite. Choose Free Laboratory to use any of the five electrical instruments directly, or click New Journey or press Enter to explore. Sign Mira’s letter with a name or use Alex. Continue returns to a safe point in the saved region. Starting over requires explicit confirmation when a valid save exists. E, Space or Enter reveals and advances dialogue. Choose replies with arrows and Enter or click. Escape leaves a conversation. J opens the journal. Move with WASD or arrows. Hold Shift to run. Press E at doors and trail signs, M for the map and Escape to pause. Follow the path east from the station to Pinehaven. In development, pause and choose Electrical diagnostics to open the Stage 1 bench. PG-03 takes line RMS voltage and per-phase components. OS-05 in three-phase mode takes phase RMS voltage. See [instrument locations, controls and verification](docs/STAGE_4.md).
+
+## Stage 7 audio and cinematics
+
+Audio starts after your first key or pointer interaction. Open Settings from the title or pause menu to adjust five levels, mute, instant text, reduced motion, automatic scene skipping and the optional RF tuning sound. Preferences are separate from the journey slot. No microphone or remote media is used. The game can be completed silently.
+
+Press Escape or choose Skip during a film. Dialogue remains under your control. Complete the conversation following a repair to save its effects. The archive is presented in text with portraits and an original score. Expand Credits & licenses at the ending or continue exploring.
+
+Run `npm.cmd test` for the suite, including the complete timed playthrough and the sound checks. Run `npm.cmd run test:sound` after `npm.cmd run test:journey` to repeat the checkpoint tests. `npm.cmd run samples` and `node scripts/soundscape.mjs` generate review-only audio in build/stage7/audio. The static build plays the original score directly from code. See the [Stage 7 report](docs/STAGE_7.md) and [art and sound notices](docs/ART_AUDIO_LICENSES.md).
+
+## Stage 6 visual review
+
+See the [art and performance report](docs/STAGE_6.md). The game follows the operating system’s reduced-motion preference for scenery and instrument effects. Click the objective tracker or press J to find mission settings. Continue shows the saved name and region.
+
+Run `npm.cmd test` before `node tests/visual.mjs`. The visual check uses saves produced by the keyboard playthrough to capture both stages of restoration and measure frame intervals. Rebuild the original artwork with `npm.cmd run art`. It requires installed Edge or a configured browser channel. No remote art service is needed.
+
+## Story and saves
+
+Follow the HUD and the goal on the map. The journal opens on the current objective and lists your successful tests. At the assigned instrument, use the settings on the work order, press Calculate and follow the prompt above the panel. You can experiment freely. Finish each confirmation conversation to commit the restoration. Escape cancels it and you can repeat the check. After the credits, continue exploring.
+
+One automatic save lives in this browser on this origin. Keep the same host and port when returning. Storage blocked or full? You can still play for this session. Free Laboratory is separate. All repairs are fictional educational simulations using ideal models.
+
+See the [Stage 5 review](docs/STAGE_5.md) for objectives, validation, save recovery, pacing and verification. Run `npm.cmd run test:journey` for the control-driven story test and screenshots in build/journey.
 
 ## Build and verify
 
@@ -46,6 +68,6 @@ Run `npm.cmd run test:instruments` after building to check both the development 
 - src/game/people contains cast, behavior, conversations and journal state. Run `npm.cmd run test:story` to test residents and discoveries and generate build/story screenshots.
 - Run `npm.cmd run test:world` for the exploration checks and screenshots in build/screens. Run `npm.cmd run art` only to regenerate the shared atlas from the pixel drawing scripts. Both commands use Playwright with installed Edge or the browser named by BROWSER_CHANNEL.
 
-See [design](docs/GAME_DESIGN.md), [progress](docs/DEVELOPMENT_STATUS.md), [Stage 1](docs/STAGE_1.md), [Stage 2](docs/STAGE_2.md) and [Stage 3](docs/STAGE_3.md). Gameplay requires a keyboard. No mission progression, audio or saves yet.
+See [design](docs/GAME_DESIGN.md), [progress](docs/DEVELOPMENT_STATUS.md), [Stage 1](docs/STAGE_1.md), [Stage 2](docs/STAGE_2.md) and [Stage 3](docs/STAGE_3.md). Gameplay requires a keyboard.
 
 
